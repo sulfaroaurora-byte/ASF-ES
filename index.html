@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Philosophy AI Study Tool</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        /* BASE STYLES & OVERRIDES */
+        body {
+            background-color: #061862;
+            color: #ffffff;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            background-image: radial-gradient(circle at 50% 0%, #0a258a 0%, #061862 70%);
+            min-height: 100vh;
+        }
+
+        /* CUSTOM BUTTON STYLE */
+        .custom-btn {
+            background-color: #ffffff;
+            color: #061862;
+            border: 4mm solid #0728bc;
+            border-radius: 12px;
+            font-weight: bold;
+            padding: 12px 28px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .custom-btn:hover {
+            color: #375bff;
+            border-color: #375bff;
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 0 20px #375bff, inset 0 0 10px rgba(55, 91, 255, 0.5);
+        }
+
+        .custom-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* SUPER BUTTONS FOR HOME MENU */
+        .super-btn {
+            background-color: #ffffff;
+            color: #061862;
+            border: 4mm solid #0728bc;
+            border-radius: 20px;
+            font-weight: 900;
+            padding: 30px 20px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-align: center;
+            min-height: 200px;
+            font-size: 1.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .super-btn.center-btn {
+            transform: scale(1.05);
+            border-color: #375bff;
+            z-index: 10;
+        }
+
+        .super-btn:hover {
+            color: #5b7fff;
+            border-color: #5b7fff;
+            transform: scale(1.1);
+            box-shadow: 0 0 30px #375bff, inset 0 0 15px rgba(55, 91, 255, 0.5);
+            z-index: 20;
+        }
+
+        /* INPUT FIELDS */
+        .custom-input {
+            background-color: rgba(255, 255, 255, 0.05);
+            border: 2px solid #375bff;
+            color: #ffffff;
+            border-radius: 8px;
+            padding: 12px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+        .custom-input:focus {
+            border-color: #ffffff;
+            background-color: rgba(255, 255, 255, 0.1);
+            box-shadow: 0 0 15px rgba(55, 91, 255, 0.6);
+        }
+        select.custom-input option {
+            background-color: #061862;
+            color: #ffffff;
+        }
+
+        /* SLIDER STYLE */
+        input[type=range].custom-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range].custom-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: #ef4444; /* Red for Attack Mode */
+            cursor: pointer;
+            margin-top: -8px;
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.8);
+            transition: transform 0.1s;
+        }
+        input[type=range].custom-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+        input[type=range].custom-slider::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 8px;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+        }
+
+        /* FLASHCARD STYLE */
+        .flashcard-container {
+            perspective: 1000px;
+            width: 100%;
+            max-width: 600px;
+            height: 350px;
+            margin: 0 auto;
+            cursor: pointer;
+        }
+        .flashcard-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        .flashcard-container.flipped .flashcard-inner {
+            transform: rotateX(180deg);
+        }
+        .flashcard-front, .flashcard-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+            border-radius: 20px;
+            background: rgba(55, 91, 255, 0.6);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            color: #ffffff; /* Testo bianco richiesto */
+        }
+        .flashcard-front {
+            font-size: 1.6rem; /* Più grande */
+            font-weight: 800; /* Grassetto */
+        }
+        .flashcard-back {
+            transform: rotateX(180deg);
+            background: rgba(55, 91, 255, 0.8);
+            font-weight: 500;
+            font-size: 1rem; /* Più piccolo */
+            font-style: italic; /* Corsivo */
+            overflow-y: auto;
+        }
+
+        /* MCQ OPTIONS */
+        .mcq-option {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            margin-bottom: 10px;
+            border: 2px solid #ffffff;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #ffffff;
+        }
+        .mcq-option:hover:not(.disabled) {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        .mcq-option.disabled { cursor: default; }
+        .mcq-indicator {
+            width: 24px;
+            height: 24px;
+            border: 2px solid #ffffff;
+            border-radius: 4px;
+            margin-right: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .mcq-option.correct { background-color: rgba(34, 197, 94, 0.2); border-color: #22c55e; color: #22c55e; }
+        .mcq-option.correct .mcq-indicator { background-color: #22c55e; border-color: #22c55e; }
+        .mcq-option.correct .mcq-indicator::after { content: '✓'; color: white; font-weight: bold; }
+        .mcq-option.wrong { background-color: rgba(239, 68, 68, 0.2); border-color: #ef4444; color: #ef4444; }
+        .mcq-option.wrong .mcq-indicator { background-color: #ef4444; border-color: #ef4444; }
+        .mcq-option.wrong .mcq-indicator::after { content: '✕'; color: white; font-weight: bold; }
+
+        /* SCROLLBAR */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.2); }
+        ::-webkit-scrollbar-thumb { background: #375bff; border-radius: 4px; }
+
+        /* LOADER */
+        .loader {
+            border: 5px solid rgba(255, 255, 255, 0.1);
+            border-top: 5px solid #375bff;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Floating Home Button */
+        .floating-home-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            padding: 10px 20px;
+            font-size: 0.9rem;
+            display: none; /* hidden by default */
+        }
+
+        /* Dramatic text for Attack Mode */
+        .dramatic-text {
+            font-family: 'Georgia', serif;
+            text-shadow: 0 0 20px rgba(239, 68, 68, 0.6);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- FLOATING HOME BUTTON (Visible in sub-views) -->
+    <button id="floatingHomeBtn" onclick="goHome()" class="custom-btn floating-home-btn !border-[2mm] !rounded-full shadow-2xl">
+        ← Inicio
+    </button>
+
+    <div class="container mx-auto px-4 py-12 max-w-6xl relative">
+        
+        <!-- HEADER -->
+        <header class="text-center mb-12">
+            <div class="flex justify-center mb-4">
+                <!-- Elegant Feather Icon -->
+                <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#375bff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0px 0px 10px rgba(55,91,255,0.8));">
+                    <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"></path>
+                    <line x1="16" y1="8" x2="2" y2="22"></line>
+                    <line x1="17.5" y1="15" x2="9" y2="15"></line>
+                </svg>
+            </div>
+            <h1 class="text-6xl font-extrabold mb-4 tracking-tight drop-shadow-lg" style="text-shadow: 0 0 15px rgba(255,255,255,0.3);">Asistente de Filosofía</h1>
+            <p class="text-xl text-blue-200 font-light tracking-wide">Eleva tu mente. Domina tus exámenes.</p>
+        </header>
+
+        <!-- ========================================== -->
+        <!-- VIEW 1: SETUP & UPLOAD (Default)           -->
+        <!-- ========================================== -->
+        <div id="view-setup">
+            <section class="bg-white/5 p-8 rounded-3xl border border-white/10 mb-8 backdrop-blur-md shadow-2xl">
+                <h2 class="text-2xl font-bold mb-6 border-b border-white/20 pb-2 flex items-center gap-3">
+                    <span class="bg-[#375bff] text-white w-8 h-8 rounded-full flex items-center justify-center text-sm">1</span>
+                    Configuración y Carga
+                </h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- API Key & Model Selection -->
+                    <div>
+                        <label class="block text-lg font-semibold mb-2">Clave API de Gemini</label>
+                        <input type="password" id="apiKey" class="custom-input w-full" placeholder="Pega aquí tu clave API...">
+                        <p class="text-sm text-blue-300 mt-2">
+                            ¿No tienes una clave? 
+                            <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-white underline hover:text-[#375bff] font-bold">
+                                Obtén una clave GRATIS
+                            </a>. Guardado localmente.
+                        </p>
+                        
+                        <label class="block text-lg font-semibold mt-6 mb-2">Selecciona el modelo de IA</label>
+                        <select id="modelSelect" class="custom-input w-full">
+                            <option value="gemini-2.5-flash">Gemini 2.5 Flash (Mejor para precisión y razonamiento)</option>
+                            <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite (Más rápido y ligero)</option>
+                        </select>
+                    </div>
+
+                    <!-- PDF Upload -->
+                    <div>
+                        <label class="block text-lg font-semibold mb-2">Carga tu plantilla de Filosofía (PDF)</label>
+                        <input type="file" id="pdfUpload" accept=".pdf" class="custom-input w-full text-sm">
+                        <p class="text-sm text-blue-300 mt-3" id="pdfStatus">Ningún archivo cargado.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="bg-white/5 p-8 rounded-3xl border border-white/10 mb-12 backdrop-blur-md shadow-2xl hidden" id="filterSection">
+                <h2 class="text-2xl font-bold mb-6 border-b border-white/20 pb-2 flex items-center gap-3">
+                    <span class="bg-[#375bff] text-white w-8 h-8 rounded-full flex items-center justify-center text-sm">2</span>
+                    Filtrar Contenido
+                </h2>
+                <p class="mb-6 text-blue-200">Define tus palabras clave para escanear el PDF. Solo se extraerán las páginas que contengan estos temas.</p>
+
+                <div class="grid grid-cols-1 gap-8 mb-6">
+                    <div class="bg-[#030e3b] p-6 rounded-2xl shadow-inner border border-white/5">
+                        <h3 class="font-bold mb-4 text-lg">Filtrar por Páginas</h3>
+                        <div class="flex items-center gap-4">
+                            <div class="flex-1">
+                                <label class="block text-xs mb-1 text-blue-200">Desde la página</label>
+                                <input type="number" id="pageStart" min="1" class="custom-input w-full">
+                            </div>
+                            <div class="flex-1">
+                                <label class="block text-xs mb-1 text-blue-200">Hasta la página</label>
+                                <input type="number" id="pageEnd" min="1" class="custom-input w-full">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-[#030e3b] p-6 rounded-2xl shadow-inner border border-white/5">
+                        <h3 class="font-bold mb-4 text-lg">Filtrar por Palabras Clave (Escaneo Inteligente)</h3>
+                        <p class="text-sm text-blue-300 mb-4">Selecciona la casilla y escribe la palabra. ¡La extracción se actualizará en tiempo real!</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="customFiltersContainer">
+                            <!-- JS Popolera questi campi -->
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold mb-2 text-blue-200">Vista previa del texto extraído</label>
+                    <textarea id="extractedText" rows="6" class="custom-input w-full font-mono text-sm resize-none bg-black/40 border-white/20" readonly placeholder="El texto aparecerá aquí en tiempo real..."></textarea>
+                </div>
+
+                <div class="mt-8 text-center">
+                    <button onclick="proceedToHome()" class="custom-btn text-xl py-4 px-12 !rounded-full w-full md:w-auto shadow-[0_0_20px_rgba(55,91,255,0.4)]">
+                        Entrar al Panel →
+                    </button>
+                </div>
+            </section>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- VIEW 2: HOME DASHBOARD (The 3 big buttons) -->
+        <!-- ========================================== -->
+        <div id="view-home" class="hidden">
+            <!-- Back to Setup Button -->
+            <div class="flex justify-start mb-6">
+                <button onclick="showView('view-setup')" class="custom-btn !py-2 !px-6 !text-sm !border-[2mm] !rounded-full shadow-lg hover:shadow-xl">
+                    ← Volver a Configuración y Filtros
+                </button>
+            </div>
+
+            <h2 class="text-3xl font-bold mb-10 text-center tracking-wider text-blue-100">Selecciona tu Método de Estudio</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 items-center px-4">
+                <!-- Quiz Mode -->
+                <button onclick="showView('view-quiz')" class="super-btn group">
+                    <span class="text-3xl mb-4 group-hover:scale-125 transition-transform">📚</span>
+                    <span class="text-xl">Sección<br>Quiz</span>
+                </button>
+                
+                <!-- Attack Mode -->
+                <button onclick="showView('view-attack-intro')" class="super-btn center-btn group">
+                    <span class="text-4xl mb-4 group-hover:scale-125 transition-transform drop-shadow-[0_0_10px_red]">⚔️</span>
+                    <span class="text-2xl text-red-600 drop-shadow-sm">Modo<br>Ataque</span>
+                </button>
+                
+                <!-- What If Mode -->
+                <button onclick="showView('view-whatif')" class="super-btn group">
+                    <span class="text-3xl mb-4 group-hover:scale-125 transition-transform">🌌</span>
+                    <span class="text-xl">¿Y si...?<br></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- VIEW 3: QUIZ SECTION (Legacy Features)     -->
+        <!-- ========================================== -->
+        <div id="view-quiz" class="hidden">
+            <h2 class="text-4xl font-bold mb-8 text-center text-blue-100 border-b border-white/10 pb-6">Modo Quiz Clásico</h2>
+            
+            <!-- Generation Buttons -->
+            <div class="flex flex-col md:flex-row justify-center items-stretch gap-6 mb-12" id="quizButtonsBlock">
+                <button onclick="handleGenerate('flashcards')" class="custom-btn text-sm py-4 px-6 flex-1 shadow-lg">
+                    ¡15 Flashcards Ahora!
+                </button>
+                <button onclick="handleGenerate('open')" class="custom-btn text-sm py-4 px-6 flex-1 shadow-lg">
+                    Generar 5 preguntas abiertas
+                </button>
+                <button onclick="handleGenerate('mcqs')" class="custom-btn text-sm py-4 px-6 flex-1 shadow-lg">
+                    ¡Probemos 15 preguntas de opción múltiple!
+                </button>
+            </div>
+
+            <!-- Quiz Results Container -->
+            <div id="quizResultsContainer" class="hidden space-y-12">
+                <!-- Flashcards -->
+                <div id="flashcardsBlock" class="hidden">
+                    <h3 class="text-3xl font-bold mb-8 text-center drop-shadow-md">Flashcards</h3>
+                    <div class="flex flex-col items-center">
+                        <div id="currentFlashcard" class="flashcard-container" onclick="this.classList.toggle('flipped')">
+                            <div class="flashcard-inner">
+                                <div class="flashcard-front" id="fcFront"></div>
+                                <div class="flashcard-back" id="fcBack"></div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-6 mt-8">
+                            <button onclick="prevCard()" class="custom-btn !border-[2mm] !py-2 !px-6">&larr;</button>
+                            <span id="fcCounter" class="font-bold text-xl">1 / 0</span>
+                            <button onclick="nextCard()" class="custom-btn !border-[2mm] !py-2 !px-6">&rarr;</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MCQs -->
+                <div id="mcqBlock" class="hidden">
+                    <h3 class="text-3xl font-bold mb-8 text-center drop-shadow-md">Preguntas de Opción Múltiple</h3>
+                    <div id="mcqContainer" class="space-y-8"></div>
+                </div>
+
+                <!-- Open Questions -->
+                <div id="openQuestionsBlock" class="hidden">
+                    <h3 class="text-3xl font-bold mb-8 text-center drop-shadow-md">Preguntas Abiertas</h3>
+                    <div id="openContainer" class="space-y-8"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- VIEW 4: ATTACK MODE (The angry professor)  -->
+        <!-- ========================================== -->
+        <!-- Intro & Severity Slider -->
+        <div id="view-attack-intro" class="hidden flex flex-col items-center justify-center min-h-[60vh]">
+            <h2 class="text-5xl md:text-6xl text-center font-bold text-red-500 mb-8 dramatic-text leading-tight">
+                "El profesor está enfadado contigo y ha decidido hacer de este examen un infierno."
+            </h2>
+            
+            <!-- Severity Slider -->
+            <div class="mb-10 w-full max-w-md mx-auto bg-black/30 p-6 rounded-2xl border border-red-500/30 shadow-[0_0_20px_rgba(239,68,68,0.1)]">
+                <label for="severitySlider" class="block text-xl font-bold text-white mb-2 text-center">
+                    Nivel de Severidad
+                </label>
+                <span id="severityValue" class="text-red-400 block text-center mb-6 font-semibold">3 - Cascarrabias (Detalles específicos)</span>
+                
+                <input type="range" id="severitySlider" min="1" max="5" value="3" class="custom-slider">
+                
+                <div class="flex justify-between text-xs text-gray-400 mt-3 font-bold uppercase">
+                    <span>1 (Indulgente)</span>
+                    <span>5 (Infernal)</span>
+                </div>
+            </div>
+
+            <p class="text-3xl text-white mb-8 font-bold tracking-widest uppercase">¿Estás listo?</p>
+            
+            <div class="flex gap-8">
+                <button onclick="startAttackExam()" class="custom-btn !text-2xl !py-4 !px-12 !border-red-600 hover:!text-red-500 hover:!border-red-500 hover:!shadow-[0_0_30px_red]">¡SÍ!</button>
+                <button onclick="startAttackExam()" class="custom-btn !text-2xl !py-4 !px-12 !border-orange-500 hover:!text-orange-400 hover:!border-orange-400 hover:!shadow-[0_0_30px_orange]">Tal vez... sí (?)</button>
+            </div>
+        </div>
+
+        <!-- Active Exam -->
+        <div id="view-attack-active" class="hidden max-w-3xl mx-auto">
+            <div class="bg-red-900/20 border border-red-500/30 p-8 rounded-3xl shadow-[0_0_40px_rgba(220,38,38,0.15)] relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-red-600 to-orange-500"></div>
+                
+                <div class="flex justify-between items-center mb-6">
+                    <span class="text-red-400 font-bold uppercase tracking-wider text-sm">Pregunta del Profesor</span>
+                    <span id="attackProgress" class="bg-red-500/20 text-red-300 py-1 px-3 rounded-full text-xs font-bold border border-red-500/30">Pregunta 1/6</span>
+                </div>
+                
+                <!-- Prof Comment (from previous answer) -->
+                <div id="profCommentBlock" class="hidden mb-6 p-4 bg-black/40 rounded-xl border-l-4 border-red-500 italic text-red-200">
+                    <span class="font-bold text-red-400">El Profesor:</span> <span id="profCommentText">...</span>
+                </div>
+
+                <h3 id="attackQuestionText" class="text-2xl font-serif leading-relaxed mb-8">Cargando pregunta...</h3>
+                
+                <textarea id="attackAnswerInput" rows="5" class="custom-input w-full !border-red-500/50 focus:!border-red-500 focus:!shadow-[0_0_15px_rgba(239,68,68,0.4)] text-lg mb-6" placeholder="Escribe tu defensa aquí..."></textarea>
+                
+                <div class="text-right">
+                    <button onclick="submitAttackAnswer()" class="custom-btn !border-red-600 hover:!text-red-500 hover:!border-red-500">Enviar Respuesta</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Exam Result -->
+        <div id="view-attack-result" class="hidden max-w-4xl mx-auto text-center">
+            <div class="bg-[#030e3b] p-10 rounded-3xl border border-white/10 shadow-2xl relative overflow-hidden">
+                <h2 class="text-4xl font-extrabold mb-8 pb-4 border-b border-white/10">Evaluación Final</h2>
+                <div id="attackResultContent" class="text-left text-lg space-y-6 leading-relaxed bg-black/30 p-8 rounded-2xl">
+                    <!-- Eval injected here -->
+                </div>
+                <div class="mt-12">
+                    <button onclick="goHome()" class="custom-btn !py-4 !px-12 text-xl">Sesión Terminada</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- VIEW 5: WHAT IF MODE                       -->
+        <!-- ========================================== -->
+        <div id="view-whatif" class="hidden max-w-4xl mx-auto">
+            <div class="text-center mb-10">
+                <span class="text-6xl mb-4 block">🌌</span>
+                <h2 class="text-4xl font-bold mb-4 text-blue-100">¿Y si...?</h2>
+                <p class="text-lg text-blue-300">Haz una pregunta especulativa y filosófica. Conecta ideas, desafía la realidad.</p>
+            </div>
+
+            <div class="bg-white/5 p-8 rounded-3xl border border-white/10 backdrop-blur-md shadow-2xl">
+                <label class="block text-xl font-bold mb-4">Tu Hipótesis:</label>
+                <textarea id="whatIfInput" rows="3" class="custom-input w-full text-lg mb-6" placeholder="ej. ¿Y si Kant conociera a ChatGPT?"></textarea>
+                
+                <button onclick="submitWhatIf()" class="custom-btn w-full !py-4 text-lg shadow-[0_0_15px_rgba(55,91,255,0.3)]">Explorar la Hipótesis</button>
+
+                <div id="whatIfResultBlock" class="hidden mt-10">
+                    <h3 class="text-xl font-bold mb-4 border-b border-white/20 pb-2 text-[#375bff]">El Asistente IA dice:</h3>
+                    <div id="whatIfResultText" class="text-lg leading-relaxed bg-black/40 p-6 rounded-2xl border border-white/5 font-serif text-gray-100">
+                        <!-- Output injected here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- LOADING OVERLAY -->
+        <div id="loadingOverlay" class="hidden fixed inset-0 bg-[#061862]/95 backdrop-blur-md z-[200] flex flex-col items-center justify-center">
+            <div class="loader mb-8"></div>
+            <h2 id="loadingText" class="text-3xl font-bold animate-pulse text-center px-4 text-[#375bff] drop-shadow-[0_0_10px_rgba(55,91,255,0.8)]">Consultando al Oráculo...</h2>
+        </div>
+
+    </div>
+
+    <!-- MAIN SCRIPT LOGIC -->
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        // --- GLOBAL STATE ---
+        let pdfPagesText = [];
+        let extractedContent = "";
+        let flashcardsData = [];
+        let currentCardIndex = 0;
+        let currentOpenQuestions = []; // Stores the generated open questions
+        
+        // Attack Mode State
+        let attackHistory = []; // { q: string, a: string }
+        let attackCount = 0;
+        const MAX_ATTACK_Q = 6;
+
+        // Severity Labels (Spanish)
+        const severityLabels = {
+            1: "1 - Indulgente (Preguntas amplias y generales)",
+            2: "2 - Severo pero Justo (Dificultad intermedia)",
+            3: "3 - Cascarrabias (Detalles específicos)",
+            4: "4 - Agresivo (Altamente específico, conexiones complejas)",
+            5: "5 - Infernal (Detalles oscuros, petición de precisión extrema)"
+        };
+
+        // --- INIT ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const savedKey = localStorage.getItem('philosophy_app_gemini_key');
+            if(savedKey) document.getElementById('apiKey').value = savedKey;
+
+            const savedModel = localStorage.getItem('philosophy_app_gemini_model');
+            if(savedModel) document.getElementById('modelSelect').value = savedModel;
+
+            // Generate the 6 custom filter input fields dynamically
+            const container = document.querySelector('#customFiltersContainer');
+            if(container) {
+                for(let i = 1; i <= 6; i++) {
+                    container.innerHTML += `
+                        <div class="flex items-center gap-3 bg-white/5 p-3 rounded-xl border border-white/10 hover:border-white/30 transition-colors">
+                            <input type="checkbox" id="cbFilter${i}" class="w-5 h-5 accent-[#375bff] cursor-pointer custom-filter-cb">
+                            <input type="text" id="txtFilter${i}" class="custom-input flex-1 !py-2 !px-3 !text-sm custom-filter-input" placeholder="Palabra clave ${i}...">
+                        </div>
+                    `;
+                }
+            }
+
+            // Attach event listeners to the new custom inputs to update text dynamically
+            document.querySelectorAll('.custom-filter-cb, .custom-filter-input').forEach(el => {
+                el.addEventListener('input', updateExtractedText);
+                el.addEventListener('change', updateExtractedText);
+            });
+
+            // Slider Listener
+            document.getElementById('severitySlider').addEventListener('input', function(e) {
+                document.getElementById('severityValue').innerText = severityLabels[e.target.value];
+            });
+        });
+
+        // --- VIEW ROUTING ---
+        const views = ['view-setup', 'view-home', 'view-quiz', 'view-attack-intro', 'view-attack-active', 'view-attack-result', 'view-whatif'];
+        
+        function showView(viewId) {
+            views.forEach(v => document.getElementById(v).classList.add('hidden'));
+            document.getElementById(viewId).classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            // Toggle floating home button
+            const homeBtn = document.getElementById('floatingHomeBtn');
+            if(viewId === 'view-setup' || viewId === 'view-home') {
+                homeBtn.style.display = 'none';
+            } else {
+                homeBtn.style.display = 'block';
+            }
+        }
+
+        function goHome() {
+            // Clean up states if necessary
+            document.getElementById('whatIfResultBlock').classList.add('hidden');
+            document.getElementById('quizResultsContainer').classList.add('hidden');
+            showView('view-home');
+        }
+
+        function proceedToHome() {
+            const key = document.getElementById('apiKey').value.trim();
+            const text = document.getElementById('extractedText').value.trim();
+            const selectedModel = document.getElementById('modelSelect').value;
+            
+            if(!key) return alert("Por favor, introduce tu Clave API de Gemini.");
+            if(!text || text.includes("No se encontró ningún contenido") || text.includes("No content")) return alert("Por favor, carga un PDF y asegúrate de que el texto sea extraído.");
+            
+            localStorage.setItem('philosophy_app_gemini_key', key);
+            localStorage.setItem('philosophy_app_gemini_model', selectedModel);
+            showView('view-home');
+        }
+
+        // --- API CALL UTILITY ---
+        async function callGeminiAPI(promptText, jsonResponse = false) {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            const model = document.getElementById('modelSelect').value || 'gemini-2.5-flash';
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+            
+            const payload = {
+                contents: [{ parts: [{ text: promptText }] }],
+                generationConfig: {}
+            };
+
+            if (jsonResponse) {
+                payload.generationConfig.responseMimeType = "application/json";
+            }
+
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                const errData = await response.json();
+                throw new Error(errData.error?.message || "API request failed");
+            }
+
+            const data = await response.json();
+            let resultText = data.candidates[0].content.parts[0].text;
+            
+            if(jsonResponse) {
+                resultText = resultText.replace(/```json/g, '').replace(/```/g, '').trim();
+                return JSON.parse(resultText);
+            }
+            return resultText;
+        }
+
+        function showLoading(text) {
+            document.getElementById('loadingText').innerText = text;
+            document.getElementById('loadingOverlay').classList.remove('hidden');
+        }
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.add('hidden');
+        }
+
+        // --- PDF HANDLING ---
+        document.getElementById('pdfUpload').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const status = document.getElementById('pdfStatus');
+            status.textContent = "Leyendo el PDF... Por favor, espera.";
+            pdfPagesText = [];
+            
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const pdfDoc = await pdfjsLib.getDocument(arrayBuffer).promise;
+                
+                document.getElementById('pageStart').max = pdfDoc.numPages;
+                document.getElementById('pageEnd').max = pdfDoc.numPages;
+                document.getElementById('pageEnd').value = pdfDoc.numPages;
+                document.getElementById('pageStart').value = 1;
+
+                for (let i = 1; i <= pdfDoc.numPages; i++) {
+                    const page = await pdfDoc.getPage(i);
+                    const textContent = await page.getTextContent();
+                    pdfPagesText.push(textContent.items.map(item => item.str).join(' '));
+                }
+
+                status.textContent = `Cargadas ${pdfDoc.numPages} páginas con éxito.`;
+                document.getElementById('filterSection').classList.remove('hidden');
+                updateExtractedText();
+
+                // Attach listeners for pagination
+                document.getElementById('pageStart').addEventListener('input', updateExtractedText);
+                document.getElementById('pageEnd').addEventListener('input', updateExtractedText);
+
+            } catch (error) {
+                console.error(error);
+                status.textContent = "Error al leer el archivo PDF.";
+            }
+        });
+
+        // CUSTOM SEMANTIC SCANNING FUNCTION
+        function updateExtractedText() {
+            if (pdfPagesText.length === 0) return;
+            
+            let start = parseInt(document.getElementById('pageStart').value) || 1;
+            let end = parseInt(document.getElementById('pageEnd').value) || pdfPagesText.length;
+            
+            // 1. Raccogli tutte le parole chiave attive dai 6 campi
+            let activeKeywords = [];
+            for(let i = 1; i <= 6; i++) {
+                let cb = document.getElementById(`cbFilter${i}`);
+                let txt = document.getElementById(`txtFilter${i}`).value.trim().toLowerCase();
+                // Se la spunta è attiva e il campo testo non è vuoto
+                if(cb && cb.checked && txt) {
+                    activeKeywords.push(txt);
+                }
+            }
+
+            let filteredText = "";
+
+            // 2. Scansiona le pagine all'interno del range selezionato
+            for (let i = start - 1; i < end; i++) {
+                let pageText = pdfPagesText[i] || "";
+                let ptLower = pageText.toLowerCase();
+
+                // Se ci sono parole chiave attive, la pagina viene aggiunta SOLO se contiene almeno una parola chiave
+                if (activeKeywords.length > 0) {
+                    let matchFound = false;
+                    for (let keyword of activeKeywords) {
+                        if (ptLower.includes(keyword)) {
+                            matchFound = true;
+                            break; // Basta trovarne una per salvare la pagina
+                        }
+                    }
+                    
+                    if (matchFound) {
+                        filteredText += `\n--- Página ${i + 1} ---\n` + pageText + "\n";
+                    }
+                } else {
+                    // Se l'utente non ha inserito nessuna spunta/parola, prendi tutte le pagine nel range (comportamento standard)
+                    filteredText += `\n--- Página ${i + 1} ---\n` + pageText + "\n";
+                }
+            }
+
+            // Aggiorna l'anteprima
+            extractedContent = filteredText.trim() === "" ? "No se encontró ningún contenido para las palabras clave indicadas." : filteredText;
+            document.getElementById('extractedText').value = extractedContent;
+        }
+
+        // ==========================================
+        // FEATURE 1: QUIZ SECTION
+        // ==========================================
+        async function handleGenerate(type) {
+            showLoading("Generación del material para el quiz...");
+            document.getElementById('quizResultsContainer').classList.add('hidden');
+            document.getElementById('flashcardsBlock').classList.add('hidden');
+            document.getElementById('mcqBlock').classList.add('hidden');
+            document.getElementById('openQuestionsBlock').classList.add('hidden');
+
+            let prompt = `You are an expert Philosophy tutor. Based EXCLUSIVELY on the provided text, generate study materials. You MUST generate all content entirely in SPANISH.\nLanguage: SPANISH.\n\n`;
+            let jsonStructure = "";
+
+            if (type === 'flashcards') {
+                prompt += "Create EXACTLY 15 flashcards in SPANISH.\n";
+                jsonStructure = `{ "flashcards": [ { "q": "Pregunta", "a": "Respuesta" } ] }`;
+            } else if (type === 'mcqs') {
+                prompt += "Create EXACTLY 15 Multiple Choice Questions in SPANISH. correctIndex must be an integer (0, 1, 2, or 3).\n";
+                jsonStructure = `{ "mcqs": [ { "q": "Pregunta", "options": ["Opc1", "Opc2", "Opc3", "Opc4"], "correctIndex": 0, "explanation": "Por qué es correcta" } ] }`;
+            } else if (type === 'open') {
+                prompt += "Create EXACTLY 5 Open-Ended Questions in SPANISH to test deep understanding.\n";
+                jsonStructure = `{ "openQuestions": [ "Pregunta 1", "Pregunta 2", "Pregunta 3", "Pregunta 4", "Pregunta 5" ] }`;
+            }
+
+            prompt += `Generate JSON matching this structure:\n${jsonStructure}\n\nSource Text:\n"""\n${extractedContent.substring(0, 15000)}\n"""`;
+
+            try {
+                const data = await callGeminiAPI(prompt, true);
+                
+                document.getElementById('quizResultsContainer').classList.remove('hidden');
+
+                if (type === 'flashcards' && data.flashcards) {
+                    flashcardsData = data.flashcards;
+                    currentCardIndex = 0;
+                    updateFlashcardView();
+                    document.getElementById('flashcardsBlock').classList.remove('hidden');
+                } else if (type === 'mcqs' && data.mcqs) {
+                    renderMCQs(data.mcqs);
+                    document.getElementById('mcqBlock').classList.remove('hidden');
+                } else if (type === 'open' && data.openQuestions) {
+                    currentOpenQuestions = data.openQuestions;
+                    renderOpenQuestions(data.openQuestions);
+                    document.getElementById('openQuestionsBlock').classList.remove('hidden');
+                }
+            } catch (error) {
+                alert("Error durante la generación del quiz: " + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Quiz Renderers
+        function updateFlashcardView() {
+            const card = document.getElementById('currentFlashcard');
+            card.classList.remove('flipped');
+            setTimeout(() => {
+                document.getElementById('fcFront').innerText = flashcardsData[currentCardIndex].q;
+                document.getElementById('fcBack').innerText = flashcardsData[currentCardIndex].a;
+                document.getElementById('fcCounter').innerText = `${currentCardIndex + 1} / ${flashcardsData.length}`;
+            }, 150);
+        }
+        function nextCard() { if(currentCardIndex < flashcardsData.length - 1) { currentCardIndex++; updateFlashcardView(); } }
+        function prevCard() { if(currentCardIndex > 0) { currentCardIndex--; updateFlashcardView(); } }
+
+        function renderMCQs(mcqs) {
+            const container = document.getElementById('mcqContainer');
+            container.innerHTML = '';
+            mcqs.forEach((mcq, qIndex) => {
+                let optionsHtml = mcq.options.map((opt, optIndex) => `
+                    <div class="mcq-option" onclick="handleMcqClick(${qIndex}, ${optIndex}, ${mcq.correctIndex})" id="opt-${qIndex}-${optIndex}">
+                        <div class="mcq-indicator"></div><span class="text-lg">${opt}</span>
+                    </div>`).join('');
+
+                container.innerHTML += `
+                    <div class="bg-black/20 p-8 rounded-2xl" id="mcq-${qIndex}">
+                        <h3 class="text-xl font-bold mb-6">${qIndex + 1}. ${mcq.q}</h3>
+                        <div class="space-y-3" id="options-${qIndex}">${optionsHtml}</div>
+                        <div id="feedback-${qIndex}" class="hidden mt-6 p-4 rounded-xl border border-white/20 text-md text-green-200 bg-green-900/30">
+                            <strong>Explicación:</strong> ${mcq.explanation.replace(/'/g, "&#39;")}
+                        </div>
+                    </div>`;
+            });
+        }
+        function handleMcqClick(qIndex, sIdx, cIdx) {
+            const cont = document.getElementById(`options-${qIndex}`);
+            if(cont.classList.contains('answered')) return;
+            cont.classList.add('answered');
+            cont.querySelectorAll('.mcq-option').forEach(o => o.classList.add('disabled'));
+            
+            document.getElementById(`opt-${qIndex}-${sIdx}`).classList.add(sIdx === cIdx ? 'correct' : 'wrong');
+            if(sIdx !== cIdx) {
+                document.getElementById(`opt-${qIndex}-${cIdx}`).classList.add('correct');
+                document.getElementById(`feedback-${qIndex}`).classList.remove('hidden');
+            }
+        }
+
+        function renderOpenQuestions(qs) {
+            const container = document.getElementById('openContainer');
+            container.innerHTML = qs.map((q, i) => `
+                <div class="bg-black/20 p-6 rounded-2xl relative">
+                    <h3 class="text-lg font-bold mb-4">${i + 1}. ${q}</h3>
+                    <textarea id="openAnswerInput-${i}" class="custom-input w-full h-32 mb-4" placeholder="Escribe tu respuesta..."></textarea>
+                    
+                    <div class="text-right">
+                        <button onclick="checkOpenAnswer(${i})" class="custom-btn !py-2 !px-8 hover:!text-[#375bff] hover:!border-[#375bff] hover:!shadow-[0_0_15px_#375bff]">Comprobar</button>
+                    </div>
+
+                    <div id="openFeedback-${i}" class="hidden mt-6 p-6 rounded-xl border border-white/20 text-lg bg-black/40 text-gray-100 leading-relaxed font-serif"></div>
+                </div>`).join('');
+        }
+
+        async function checkOpenAnswer(index) {
+            const answerInput = document.getElementById(`openAnswerInput-${index}`);
+            const answerText = answerInput.value.trim();
+            const questionText = currentOpenQuestions[index];
+
+            if (!answerText) return alert("Por favor, escribe una respuesta antes de comprobar.");
+
+            showLoading("El tutor está revisando tu respuesta...");
+
+            const prompt = `You are a supportive and expert philosophy tutor.
+You MUST evaluate the student's answer entirely in SPANISH.
+
+Question asked: "${questionText}"
+Student's answer: "${answerText}"
+
+Context from course material:
+"""${extractedContent.substring(0, 8000)}"""
+
+Instructions:
+1. Evaluate if the answer is correct, partially correct, or incorrect based on the context.
+2. If INCORRECT or PARTIALLY CORRECT: Gently explain why in Spanish, point out the missing concepts, and provide the correct explanation.
+3. If CORRECT: Congratulate the student warmly in Spanish and suggest a minor improvement or deeper philosophical insight.
+4. Format your response with HTML tags (<p>, <strong>, <em>, <ul>) for readability. Do not use markdown blocks.`;
+
+            try {
+                const feedbackHTML = await callGeminiAPI(prompt, false);
+                const feedbackDiv = document.getElementById(`openFeedback-${index}`);
+                feedbackDiv.innerHTML = `<strong class="text-[#375bff] block mb-2">Comentarios del Tutor:</strong> ${feedbackHTML}`;
+                feedbackDiv.classList.remove('hidden');
+            } catch (error) {
+                alert("Error durante la comprobación de la respuesta: " + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // ==========================================
+        // FEATURE 2: ATTACK MODE
+        // ==========================================
+        function getSeverityInstruction(level) {
+            const map = {
+                1: "mild, slightly demanding but generally encouraging. Ask broad, relatively easy and fundamental concepts.",
+                2: "strict but fair. Ask specific questions but allow some margin of error.",
+                3: "severe, grumpy, and sarcastic. Ask difficult, specific questions that require deep understanding.",
+                4: "very aggressive, easily annoyed by generic answers. Ask highly specific, obscure details and complex connections.",
+                5: "absolutely merciless, hellish, and extremely sarcastic. Ask the most obscure, hyper-specific, and complex philosophical questions possible from the text. Expect perfection."
+            };
+            return map[level] || map[3];
+        }
+
+        async function startAttackExam() {
+            attackHistory = [];
+            attackCount = 0;
+            document.getElementById('attackAnswerInput').value = "";
+            document.getElementById('profCommentBlock').classList.add('hidden');
+            showView('view-attack-active');
+            await fetchNextAttackQuestion();
+        }
+
+        async function fetchNextAttackQuestion(previousAnswer = null) {
+            showLoading("El Profesor está pensando...");
+            
+            const severityLevel = document.getElementById('severitySlider').value;
+            const severityInstruction = getSeverityInstruction(severityLevel);
+
+            let prompt = `You are a university philosophy professor giving an oral exam. Your personality and difficulty level for this exam is: ${severityInstruction}.
+You MUST speak, ask questions, and evaluate entirely in SPANISH.
+You are evaluating a student based on this course material:
+"""${extractedContent.substring(0, 10000)}"""\n\n`;
+
+            if (previousAnswer) {
+                prompt += `The student just answered your previous question ("${attackHistory[attackHistory.length-1].q}") with: "${previousAnswer}".\n`;
+                prompt += `Evaluate their answer briefly but strictly in character (max 2 sentences in SPANISH). Then, ask a NEW, deep open-ended philosophy question based on the material in SPANISH, scaling the specificity and difficulty exactly according to your severity level (${severityLevel}/5). DO NOT repeat questions.\n`;
+            } else {
+                prompt += `Start the exam by asking the very first philosophy question based on the material in SPANISH. Scale the specificity and difficulty exactly according to your severity level (${severityLevel}/5).\n`;
+            }
+
+            prompt += `Respond strictly with JSON:\n{ "professor_comment": "Tu comentario sobre la respuesta anterior (deja en blanco si es la primera pregunta)", "next_question": "La pregunta" }`;
+
+            try {
+                const data = await callGeminiAPI(prompt, true);
+                
+                // Update UI
+                attackCount++;
+                document.getElementById('attackProgress').innerText = `Pregunta ${attackCount}/${MAX_ATTACK_Q}`;
+                
+                if (data.professor_comment && data.professor_comment.trim() !== "") {
+                    document.getElementById('profCommentText').innerText = data.professor_comment;
+                    document.getElementById('profCommentBlock').classList.remove('hidden');
+                } else {
+                    document.getElementById('profCommentBlock').classList.add('hidden');
+                }
+
+                document.getElementById('attackQuestionText').innerText = data.next_question;
+                
+                // Save to history (answer is empty for now)
+                attackHistory.push({ q: data.next_question, a: "" });
+                document.getElementById('attackAnswerInput').value = "";
+                document.getElementById('attackAnswerInput').focus();
+
+            } catch (error) {
+                alert("Error al contactar al Profesor: " + error.message);
+                goHome();
+            } finally {
+                hideLoading();
+            }
+        }
+
+        async function submitAttackAnswer() {
+            const answer = document.getElementById('attackAnswerInput').value.trim();
+            if (!answer) return alert("¡Debes responder al profesor!");
+
+            // Save answer to history
+            attackHistory[attackHistory.length - 1].a = answer;
+
+            if (attackCount < MAX_ATTACK_Q) {
+                await fetchNextAttackQuestion(answer);
+            } else {
+                await evaluateAttackExam(answer);
+            }
+        }
+
+        async function evaluateAttackExam(finalAnswer) {
+            showLoading("El Profesor está evaluando tu examen...");
+            
+            const historyText = attackHistory.map((item, i) => `P${i+1}: ${item.q}\nEstudiante: ${item.a}`).join('\n\n');
+
+            const prompt = `You are the same grumpy, severe philosophy professor. The oral exam is over.
+Evaluate the student's overall performance based on this Q&A history:
+"""${historyText}"""
+
+RULES:
+1. You MUST speak in SPANISH.
+2. You MUST start your response exactly with either:
+   "Has aprobado el examen." OR "Has reprobado el examen." (Choose strictly based on the quality of their answers).
+3. Follow this opening sentence with a detailed explanation in SPANISH of why they passed or failed. Be harsh but analytical. Point out strengths, weaknesses, and concrete advice.
+Format with HTML tags like <p>, <strong>, <br> for readability. Do not use markdown blocks.`;
+
+            try {
+                const evaluationHTML = await callGeminiAPI(prompt, false);
+                
+                document.getElementById('attackResultContent').innerHTML = evaluationHTML;
+                showView('view-attack-result');
+
+            } catch (error) {
+                alert("Error durante la evaluación: " + error.message);
+                goHome();
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // ==========================================
+        // FEATURE 3: WHAT IF MODE
+        // ==========================================
+        async function submitWhatIf() {
+            const input = document.getElementById('whatIfInput').value.trim();
+            if (!input) return alert("Por favor, haz una pregunta primero.");
+
+            showLoading("Explorando el multiverso de las ideas...");
+            
+            const prompt = `You are a brilliant, engaging virtual assistant specialized in philosophy trivia and deep thinking.
+The user asks a hypothetical question: "${input}"
+
+Answer the question by:
+1. Connecting it deeply to the concepts found in this uploaded course material: """${extractedContent.substring(0, 8000)}"""
+2. Bringing in modern context, current events, or pop culture analogies to make it interesting.
+3. Keep the tone engaging, intelligent, and thought-provoking.
+4. Format with HTML tags (<p>, <strong>, <em>, <ul>, <li>) for readability. No markdown. Language: SPANISH.`;
+
+            try {
+                const responseHTML = await callGeminiAPI(prompt, false);
+                document.getElementById('whatIfResultText').innerHTML = responseHTML;
+                document.getElementById('whatIfResultBlock').classList.remove('hidden');
+                
+                // Scroll to result
+                setTimeout(() => {
+                    document.getElementById('whatIfResultBlock').scrollIntoView({behavior: 'smooth', block: 'start'});
+                }, 100);
+
+            } catch (error) {
+                alert("Error en la elaboración de la hipótesis: " + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+
+    </script>
+</body>
+</html>
